@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi Rutina</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <h1>Mi Rutina</h1>
+
+    <div class="info">
+        <p><strong>Progreso:</strong> <span id="progress-value">{{ progreso }}%</span></p>
+        <p><strong>Siguiente:</strong> <span id="next-value">
+            {% if siguiente %}
+                {{ siguiente.icono }} {{ siguiente.titulo }} ({{ siguiente.hora_inicio }} - {{ siguiente.hora_fin }})
+            {% else %}
+                🎉 Día completado
+            {% endif %}
+        </span></p>
+    </div>
+
+    <div id="container" class="container"></div>
+
+    <script>
+        async function load() {
+            const [tasksRes, progressRes, nextRes] = await Promise.all([
+                fetch('/tasks'),
+                fetch('/progress'),
+                fetch('/next')
+            ]);
+
+            const tasks = await tasksRes.json();
+            const progress = await progressRes.json();
+            const container = document.getElementById('container');
+            container.innerHTML = '';
+            
+
+            document.getElementById('progress-value').textContent = `${progress.progress}%`;
+
+            let nextText = '🎉 Día completado';
+            if (nextRes.status === 200) {
+                const nextTask = await nextRes.json();
+                nextText = `${nextTask.icono} ${nextTask.titulo} (${nextTask.hora_inicio} - ${nextTask.hora_fin})`;
+            }
+            document.getElementById('next-value').textContent = nextText;
+
+            tasks.forEach((task) => {
+                const card = document.createElement('div');
+                card.className = task.completado ? 'card done' : 'card pending-card';
+
+                const icon = document.createElement('div');
+                icon.className = 'icon';
+                icon.textContent = task.icono || '🗓️';
+
+                const title = document.createElement('h2');
+                title.textContent = task.titulo;
+
+                const time = document.createElement('span');
+                time.textContent = `${task.hora_inicio} - ${task.hora_fin}`;
+
+                const desc = document.createElement('p');
+                desc.textContent = task.descripcion || 'Sin descripción';
+
+                const status = document.createElement('div');
+                status.className = task.completado ? 'completed' : 'pending';
+                status.textContent = task.completado ? '✅ Completada' : '⏳ Pendiente';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = task.completado;
+
+                checkbox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                });
+
+                checkbox.addEventListener('change', async () => {
+                    await fetch(`/tasks/${task.id}/toggle`, { method: 'POST' });
+                    load();
+                });
+
+                card.addEventListener('click', async () => {
+                    await fetch(`/tasks/${task.id}/toggle`, { method: 'POST' });
+                    load();
+                });
+
+                card.appendChild(icon);
+                card.appendChild(title);
+                card.appendChild(time);
+                card.appendChild(desc);
+                card.appendChild(status);
+                card.appendChild(checkbox);
+                container.appendChild(card);
+            });
+        }
+
+        load();
+    </script>
+</body>
+</html>
