@@ -15,7 +15,7 @@ Visita `http://127.0.0.1:8000/` para ver la interfaz.
  
 # tree
 
-''' bash
+```bash
 ├── README.md
 └── rutina-app
     ├── app
@@ -30,4 +30,4 @@ Visita `http://127.0.0.1:8000/` para ver la interfaz.
     ├── requirements.txt
     └── rutina.db
 
-'''
+'``
